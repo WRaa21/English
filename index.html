@@ -557,7 +557,7 @@ function setMode(m){currentMode=m;showHighScore();renderCount()}
 function hsKey(){return 'hs4_'+currentMode+'_'+CATS.filter(function(c){return cats[c[0]]}).map(function(c){return c[0]}).join('')+'_'+selSig()}
 
 /* ---- home ---- */
-function rk(id){return id>26?id-30:id>22?10+(id-22)/10:id-6}
+function rk(id){return id>26?6+(id-26)/10:id>22?10+(id-22)/10:id-6}
 function setAll(v){vis().forEach(function(l){SORD.forEach(function(k){sel[l.id][k]=v})});saveSel();buildHome()}
 function buildHome(){
   var tools=$('selTools');tools.innerHTML='';
@@ -570,7 +570,7 @@ function buildHome(){
     b.onclick=function(){vis().forEach(function(l){if(CNT[l.id][k])sel[l.id][k]=!allOn});saveSel();buildHome()};sr.appendChild(b)});
   var g=$('lecGrid');g.innerHTML='';var nl=0;
   vis().sort(function(a,b){return rk(a.id)-rk(b.id)}).forEach(function(l,pos){var any=lecAny(l.id);if(any)nl++;
-    var head={27:'✏️ الجرامر',13:'🩻 الكلمات',17:'💬 المحادثات'}[l.id];if(head){var h=el('div','sec-t',head);h.style.gridColumn='1/-1';g.appendChild(h)}
+    var head={6:'✏️ الجرامر · الجزء الأول',27:'✏️ الجرامر · الجزء الثاني',13:'🩻 الكلمات',17:'💬 المحادثات'}[l.id];if(head){var h=el('div','sec-t',head);h.style.gridColumn='1/-1';if(l.id===6||l.id===27){h.textContent=head+' ('+(l.id===6?100:50)+' سؤال) — اضغط لتحديد/إلغاء الجزء';h.style.cursor='pointer';h.onclick=function(){var ids=LEC.filter(function(x){return l.id===6?x.id>5&&x.id<13:x.id>26});var on=!ids.every(function(x){return Object.keys(sel[x.id]).every(function(k){return sel[x.id][k]})});ids.forEach(function(x){Object.keys(sel[x.id]).forEach(function(k){sel[x.id][k]=on})});buildHome()}}g.appendChild(h)}
     var b=el('div','lec-opt'+(any?' on':''));b.setAttribute('role','button');b.setAttribute('tabindex','0');b.style.setProperty('--lc',l.c);
     var n=el('div','no',String(pos+1));n.appendChild(el('i','',l.em));b.appendChild(n);b.appendChild(el('b','',l.en));b.appendChild(el('span','',l.ar));
     var ch=el('div','chips');
@@ -649,7 +649,7 @@ function load(){
   else if(d.t==='RO')d.steps.forEach(function(s){tl.appendChild(el('li','',s[2]))});
   progress.style.width=(i/quiz.length*100)+'%';
   oDiv.innerHTML='';
-  if(d.t==='M'||d.t==='TF')renderM(it,d);else if(d.t==='MT')renderMT(it,d);else if(d.t==='RO')renderRO(it,d);else renderE(it,d);
+  showRule(it,d);if(d.t==='M'||d.t==='TF')renderM(it,d);else if(d.t==='MT')renderMT(it,d);else if(d.t==='RO')renderRO(it,d);else renderE(it,d);
   renderExplain();updateNav()}
 
 /* result of a question */
@@ -658,6 +658,12 @@ function finish(it,ok,delay){if(it.done)return;it.done=true;it.ok=ok;if(isInst()
   if(isInst()&&ok&&delay!==false){autoAdvanceTimeout=setTimeout(nextQ,4500)}}
 
 /* MCQ */
+var RULES={"6": "نستخدمها لإعطاء مثال أو توضيح:\n• for example / for instance: مثال، وبعدها فاصلة.\n• such as: بعض الأمثلة وليس كلها، وبعدها أسماء. Fruits such as apples.\n• e.g. = على سبيل المثال (بعض الأمثلة).\n• i.e. = أي / بمعنى آخر (توضيح للمقصود).\n• namely: تسمي الأشياء المقصودة بالتحديد.\n• في الكتابة الرسمية توضع e.g. و i.e. غالبا بين قوسين.", "7": "لإضافة معلومة:\n• also: قبل الفعل الأساسي أو بعد be. She also sings.\n• too / as well: في آخر الجملة. I like tea too.\n• as well as: تربط عنصرين، وبعدها اسم أو فعل ing.\n• in addition / furthermore / moreover: رسمية، في أول الجملة وبعدها فاصلة.\n• in addition to: بعدها اسم أو ing.", "8": "لترتيب الأفكار وتلخيصها:\n• البداية: firstly / first of all.\n• الوسط: secondly / then / next.\n• النهاية: finally / lastly.\n• التلخيص الرسمي: in conclusion / to sum up / in summary.\n• غير الرسمي: in a nutshell / in short.", "9": "للتناقض والمقارنة:\n• but: تربط جملتين.\n• although / even though / while / whereas: بعدها جملة (فاعل وفعل).\n• despite / in spite of: بعدها اسم أو فعل ing.\n• despite the fact that: بعدها جملة.\n• however / nevertheless: في أول جملة جديدة وبعدها فاصلة.\n• unlike: بعكس، وبعدها اسم أو ضمير.", "10": "لما نذكر شيئين بالترتيب:\n• the former = الأول المذكور.\n• the latter = الثاني المذكور.\nمثال: I have a cat and a dog; the former is black (القطة).", "11": "الأفعال الشاذة لا تأخذ ed وتتحفظ بثلاث صيغ: المصدر، الماضي، التصريف الثالث.\n• go, went, gone\n• write, wrote, written\n• drink, drank, drunk\n• buy, bought, bought\n• come, came, come\n• الماضي: مع وقت انتهى (yesterday).\n• التصريف الثالث: بعد have / has / had أو في المبني للمجهول.", "12": "اختيار الصيغة داخل الجملة:\n• have / has / had + التصريف الثالث. She has gone.\n• be + التصريف الثالث للمبني للمجهول. It was made.\n• الماضي البسيط يأتي وحده بدون فعل مساعد. He ate.\n• did / didn't + المصدر. He didn't go.", "27": "• will + المصدر: قرار لحظي، عرض مساعدة، وعد، أو توقع برأيك (I think / I'm sure). النفي won't.\n• am / is / are going to + المصدر: نية مقررة من قبل، أو توقع بدليل أمامك (Look! It's going to rain).\n• المضارع المستمر (am / is / are + ing): ترتيب مؤكد بحجز أو موعد. I'm seeing the dentist on Monday.", "28": "للتعبير عن السبب:\n• because / since / as + جملة (فاعل وفعل). since و as للسبب المعروف غالبا.\n• for + جملة: أسلوب أدبي رسمي، ولا تبدأ به الجملة.\n• because of / due to / owing to + اسم أو فعل ing.\n• due to the fact that + جملة.\nمثال: because it rained = because of the rain."};
+function showRule(it,d){var old=$('ruleWrap');if(old)old.remove();if(!RULES[d.tp]||!isInst())return;
+  var w=el('div');w.id='ruleWrap';w.style.marginBottom='10px';var b=el('button','tool-btn','📐 اشرح القاعدة'),t=el('div','',RULES[d.tp]);
+  t.style.cssText='display:none;white-space:pre-line;direction:rtl;text-align:right;line-height:1.9;margin-top:8px;padding:12px;border:1px solid currentColor;border-radius:12px';
+  b.onclick=function(){var o=t.style.display==='none';t.style.display=o?'block':'none';b.textContent=o?'✖ إخفاء القاعدة':'📐 اشرح القاعدة'};
+  w.appendChild(b);w.appendChild(t);var tg=$('topicTag');tg.parentNode.insertBefore(w,tg)}
 function renderM(it,d){var cor=it.ord.indexOf(d.a);
   it.ord.forEach(function(x,k){var b=el('button','',d.o[x][0]);
     if(it.done){b.disabled=true;if(isInst()){if(k===cor)b.classList.add('correct');else if(k===it.pick)b.classList.add('wrong')}else if(k===it.pick)b.classList.add('selected-exam')}
